@@ -1,18 +1,16 @@
-from urdfpy import URDF
+from yourdfpy import URDF
 import os
 class DOFCalculator3D :
     def getURDF(self, url):
-        if not os.path.exists(url):
-            return -1, {"error": f"오류: 파일을 찾을 수 없습니다: {url}"}
-        
         try:
             self.robot = URDF.load(url)
+            return 0, {"message": "URDF 로드 성공"}
         except Exception as e:
             return -1, {"error": f"URDF 로드 실패: {e}"}
     
     def calculate(self):
-        n, j = len(self.robot.links), len(self.robot.joints)
-        f_j = self.getjoint_dof(self.robot.joints)
+        n, j = len(self.robot.link_map), len(self.robot.joint_map)
+        f_j = self.getjoint_dof(self.robot.joint_map.values())
 
         grubler_dof = 6 * (n - j - 1) + f_j
     
@@ -30,17 +28,6 @@ class DOFCalculator3D :
             print("모델이 폐루프를 포함하고 있으며, 실제 구동 가능한 DoF가 이론적 DoF와 다릅니다.")
 
         return diagnostic_result
-        
-
-    def is_applicable(self, n, j, f_j):
-        if sum(f_j) > 6 * (n - 1):
-            return "error 0"
-
-        if j > n * 6:
-            return "error 1"
-        
-        return "OK"
-    
 
     def getjoint_dof(self, joints):
         joint_dof_map = {
@@ -54,9 +41,15 @@ class DOFCalculator3D :
 
         sum_f_j = 0
         for joint in joints:
-            if joint.mimic is not None:
+            # if joint.mimic is not None:
+            #     continue
+            # joint_type = joint.joint_type
+            # f_j = joint_dof_map.get(joint_type, 0)
+            # sum_f_j += f_j
+            if hasattr(joint, "mimic") and joint.mimic is not None:
                 continue
-            joint_type = joint.joint_type
+            joint_type = getattr(joint, "type", None) or getattr(joint, "joint_type", None)
+            # yourdfpy 문서상 Joint.type 속성 있음. :contentReference[oaicite:3]{index=3}
             f_j = joint_dof_map.get(joint_type, 0)
             sum_f_j += f_j
 

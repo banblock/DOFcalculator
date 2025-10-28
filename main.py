@@ -1,7 +1,7 @@
-import sys
 from model.calculate import DOFCalculator3D
+import sys
 import os
-def main():
+def calculate():
 
     input_path = sys.argv[1]
     if not isinstance(input_path, str) or not input_path:
@@ -24,3 +24,5 @@ def main():
     print(result)
 
     return True
+
+calculate()
